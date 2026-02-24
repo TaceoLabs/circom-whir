@@ -13,6 +13,7 @@ publish = false
 provekit-common = { path = "provekit/provekit/common" }
 provekit-prover = { path = "provekit/provekit/prover" }
 provekit-r1cs-compiler = { path = "provekit/provekit/r1cs-compiler" }
+provekit-verifier = { path = "provekit/provekit/verifier" }
 taceo-circom-types = { version = "0.2", features = ["r1cs", "witness", "bn254"] }
 ark-bn254 = "0.5"
 whir = { git = "https://github.com/WizardOfMenlo/whir/", rev = "9ee88851516287b47a33f305719f48bb35fde110", features = ["tracing"] }

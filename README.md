@@ -4,12 +4,20 @@ Integrates the WHIR proof system (via [ProveKit](https://github.com/TaceoLabs/Pr
 
 ## Build and run the CLI
 
+**Prove** (R1CS + witness → proof):
+
 ```bash
 cargo build --release
-cargo run --release -- --r1cs circuit.r1cs --witness witness.wtns -o proof.np
+cargo run --release -- prove --r1cs circuit.r1cs --witness witness.wtns -o proof.np
 ```
 
-Inputs: compiled Circom R1CS (binary) and full witness (e.g. `.wtns`). Output: proof file (use `.np` for ProveKit binary format or `.json` for JSON). Existing ProveKit verifiers can consume the produced proof.
+**Verify** (same R1CS + proof → valid/invalid):
+
+```bash
+cargo run --release -- verify --r1cs circuit.r1cs --proof proof.np
+```
+
+Inputs: compiled Circom R1CS (binary) and full witness (e.g. `.wtns`). Output: proof file (use `.np` for ProveKit binary format or `.json` for JSON). Use the same R1CS file for both proving and verifying.
 
 ## Tests
 

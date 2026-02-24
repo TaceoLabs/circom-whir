@@ -5,9 +5,11 @@
 
 mod convert;
 mod prove;
+mod verify;
 
 pub use convert::{circom_r1cs_to_provekit, circom_witness_to_provekit, load_and_convert};
 pub use prove::prove_raw_r1cs;
+pub use verify::verify_circom_proof;
 
 use anyhow::Result;
 use provekit_common::NoirProof;
@@ -46,5 +48,21 @@ mod tests {
         }
         let proof = prove_circom_r1cs(r1cs, witness).expect("prove with artifacts");
         assert_eq!(proof.public_inputs.0.len(), 0);
+    }
+
+    #[test]
+    #[cfg_attr(debug_assertions, ignore)] // .np round-trip fails in debug (WhirR1CSProof has cfg-gated field)
+    fn verify_after_prove_with_artifacts() {
+        let r1cs = Path::new("artifacts/poseidon.r1cs");
+        let witness = Path::new("artifacts/poseidon.wtns");
+        if !r1cs.exists() || !witness.exists() {
+            eprintln!("Skipping: artifacts not found");
+            return;
+        }
+        let proof = prove_circom_r1cs(r1cs, witness).expect("prove");
+        let proof_path = Path::new("artifacts/poseidon_proof.np");
+        provekit_common::file::write(&proof, proof_path).expect("write proof");
+        crate::verify_circom_proof(r1cs, proof_path).expect("verify");
+        let _ = std::fs::remove_file(proof_path);
     }
 }
