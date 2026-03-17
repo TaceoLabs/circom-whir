@@ -17,7 +17,7 @@ provekit-verifier = { path = "provekit/provekit/verifier" }
 taceo-circom-types = { version = "0.2", features = ["r1cs", "witness", "bn254"] }
 ark-bn254 = "0.5"
 whir = { git = "https://github.com/WizardOfMenlo/whir/", rev = "9ee88851516287b47a33f305719f48bb35fde110", features = ["tracing"] }
-clap = { version = "4.4", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 anyhow = "1.0"
 
 # This profile can be used for CI in pull requests.
