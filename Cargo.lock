@@ -855,6 +855,7 @@ dependencies = [
  "provekit-common",
  "provekit-prover",
  "provekit-verifier",
+ "rand 0.8.5",
  "ruint",
  "serde_json",
  "taceo-circom-types",

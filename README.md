@@ -34,9 +34,21 @@ cargo run --release -- prove --r1cs circuit.r1cs --graph circuit.graph --inputs 
 cargo run --release -p circom-witness-graph-builder -- circuit.circom circuit.graph path/to/circomlib/circuits
 ```
 
-The graph must be built with the same optimization level as the R1CS (`--O2` is the default for both, pass `--O1` otherwise). `artifacts/poseidon.graph` was built this way; note that `artifacts/poseidon.circom` has to be copied to a different file name first, since its `include "poseidon.circom"` otherwise resolves to itself.
+The graph must be built with the same optimization level as the R1CS (`--O2` is the default for both, pass `--O1` otherwise). `artifacts/poseidon.graph` and `artifacts/poseidon.r1cs` were built this way from `artifacts/poseidon_main.circom`.
+
+`just demo-poseidon` runs this flow on the Poseidon artifacts.
 
 In the library, see `witness_extension` and `prove::prove_circom_inputs`.
+
+## Example: Semaphore
+
+`examples/semaphore.rs` runs the whole flow for the Semaphore v4 circuit with tree depth 30 (8891 constraints): it samples a random valid input assignment, computes the witness, proves and verifies.
+
+```bash
+just demo-semaphore
+```
+
+The circuit sources and the witness graph are in `artifacts/semaphore/`. The R1CS (3.9 MB) is not checked in; the recipe first compiles it with `circom` (2.2.2, to match the graph) against circomlib v2.0.5, which it clones into `target/`.
 
 ## Tests
 
