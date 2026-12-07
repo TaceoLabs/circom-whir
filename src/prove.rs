@@ -1,47 +1,83 @@
 //! Raw R1CS proving orchestration using ProveKit's WhirR1CSProver (no Noir).
 
-use anyhow::{Context, Result};
-use provekit_common::{NoirProof, PublicInputs, R1CS, TranscriptSponge, WhirR1CSScheme};
+use ark_ec::pairing::Pairing;
+use ark_std::rand::distributions::{Distribution, Standard};
+use eyre::{Result, eyre};
+use provekit_common::{
+    Base, Ext, FieldHash, ProofField, PublicInputs, PublicInputsHash, R1CS, WhirR1CSProof,
+    WhirR1CSScheme, hash_config::HashConfig,
+};
 use provekit_prover::WhirR1CSProver;
-use provekit_r1cs_compiler::WhirR1CSSchemeBuilder;
-use whir::transcript::{ProverState, codecs::Empty};
+use std::path::Path;
+use taceo_circom_types::traits::CircomArkworksPairingBridge;
+use whir::transcript::ProverState;
+
+/// Load Circom R1CS and witness from paths, convert, and produce a WHIR proof.
+///
+/// The R1CS file is the compiled Circom R1CS (binary format). The witness file
+/// is the full witness (e.g. `.wtns`) for the given circuit input.
+#[expect(clippy::type_complexity)]
+pub fn prove_circom_r1cs<
+    U: ProofField + FieldHash,
+    P: Pairing<ScalarField = Base<U>> + CircomArkworksPairingBridge,
+>(
+    r1cs_path: impl AsRef<Path>,
+    witness_path: impl AsRef<Path>,
+    hash_config: HashConfig,
+) -> Result<(
+    R1CS<Base<U>>,
+    WhirR1CSScheme<U>,
+    WhirR1CSProof,
+    PublicInputs<Base<U>>,
+)>
+where
+    Standard: Distribution<Ext<U>> + Distribution<Base<U>>,
+{
+    let (r1cs, witness) = crate::circom_to_whir::load_and_convert::<P>(r1cs_path, witness_path)?;
+    let scheme = crate::build_proof_schema::<U>(&r1cs, hash_config)?;
+    let (proof, public_inputs) = prove_raw_r1cs::<U>(&scheme, r1cs.to_owned(), witness)?;
+    Ok((r1cs, scheme, proof, public_inputs))
+}
 
 /// Prove a raw R1CS instance with the given full witness (single commitment, no challenges).
 ///
 /// Uses `w1_size = num_witnesses` and `num_challenges = 0` so the entire witness
 /// is committed in one round.
-pub fn prove_raw_r1cs(
-    r1cs: R1CS,
-    witness: Vec<provekit_common::FieldElement>,
-    num_public_inputs: usize,
-) -> Result<NoirProof> {
-    provekit_common::register_ntt();
-
+/// This function is inspired by: [https://github.com/worldfnd/provekit/blob/main/tooling/provekit-fixtures/src/harness.rs](https://github.com/worldfnd/provekit/blob/main/tooling/provekit-fixtures/src/harness.rs)
+pub fn prove_raw_r1cs<P: ProofField + FieldHash>(
+    scheme: &WhirR1CSScheme<P>,
+    r1cs: R1CS<Base<P>>,
+    witness: Vec<Base<P>>,
+) -> Result<(WhirR1CSProof, PublicInputs<Base<P>>)>
+where
+    Standard: Distribution<Ext<P>> + Distribution<Base<P>>,
+{
     let num_witnesses = r1cs.num_witnesses();
     let num_constraints = r1cs.num_constraints();
 
-    let scheme = WhirR1CSScheme::new_for_r1cs(&r1cs, num_witnesses, 0, num_public_inputs > 0);
-
-    let ds = scheme.create_domain_separator().instance(&Empty);
-    let mut merlin = ProverState::new(&ds, TranscriptSponge::default());
-
-    let w1 = witness[..scheme.w1_size].to_vec();
-    let commitment_1 = scheme
-        .commit(&mut merlin, num_witnesses, num_constraints, w1, true)
-        .context("commit w1")?;
-
-    let public_inputs = if num_public_inputs == 0 {
+    let public_inputs: PublicInputs<Base<P>> = if r1cs.num_public_inputs == 0 {
         PublicInputs::new()
     } else {
-        PublicInputs::from_vec(witness[1..=num_public_inputs].to_vec())
+        PublicInputs::from_vec(witness[1..=r1cs.num_public_inputs].to_vec())
     };
 
-    let whir_r1cs_proof = scheme
-        .prove(merlin, r1cs, vec![commitment_1], witness, &public_inputs)
-        .context("WHIR prove")?;
+    let instance = public_inputs.hash_bytes::<P>(scheme.hash_config);
+    let ds = scheme.create_domain_separator().instance(&instance);
+    let mut merlin = ProverState::new(&ds, P::transcript_sponge(scheme.hash_config));
 
-    Ok(NoirProof {
-        public_inputs,
-        whir_r1cs_proof,
-    })
+    let commitment = scheme
+        .commit(
+            &mut merlin,
+            num_witnesses,
+            num_constraints,
+            witness.clone(),
+            true,
+        )
+        .map_err(|e| eyre!(e))?;
+
+    let proof = scheme
+        .prove_noir(merlin, r1cs, vec![commitment], witness, &public_inputs)
+        .map_err(|e| eyre!(e))?;
+
+    Ok((proof, public_inputs))
 }

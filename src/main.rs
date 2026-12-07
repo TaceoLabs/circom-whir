@@ -1,7 +1,13 @@
 //! CLI for proving and verifying Circom R1CS circuits with the WHIR prover.
 
-use anyhow::Result;
 use clap::{Parser, Subcommand};
+use eyre::{Context, Result, eyre};
+use provekit_backend_bn254::Bn254Field;
+use provekit_common::{HashConfig, ProvekitProof, file};
+use taceo_circom_types::ark_bn254::Bn254;
+
+/// Not stored in the proof file, so prove and verify must agree on it.
+const HASH_CONFIG: HashConfig = HashConfig::Poseidon2;
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -43,17 +49,37 @@ enum Command {
 
 fn main() -> Result<()> {
     let args = Args::parse();
+    provekit_backend_bn254::register();
     match args.command {
         Command::Prove {
             r1cs,
             witness,
             output,
         } => {
-            let proof = circom_whir::prove_circom_r1cs(&r1cs, &witness)?;
-            provekit_common::file::write(&proof, &output)?;
+            let (_, _, whir_r1cs_proof, public_inputs) = circom_whir::prove::prove_circom_r1cs::<
+                Bn254Field,
+                Bn254,
+            >(
+                &r1cs, &witness, HASH_CONFIG
+            )?;
+            let proof = ProvekitProof::<Bn254Field> {
+                public_inputs,
+                whir_r1cs_proof,
+            };
+            file::write(&proof, &output).map_err(|e| eyre!(e))?;
         }
         Command::Verify { r1cs, proof } => {
-            circom_whir::verify_circom_proof(&r1cs, &proof)?;
+            let proof: ProvekitProof<Bn254Field> = file::read(&proof)
+                .map_err(|e| eyre!(e))
+                .context("read proof file")?;
+            let r1cs = circom_whir::circom_to_whir::circom_r1cs_to_provekit::<Bn254>(r1cs)?;
+            let scheme = circom_whir::build_proof_schema::<Bn254Field>(&r1cs, HASH_CONFIG)?;
+            circom_whir::verify::verify_raw_r1cs(
+                &proof.whir_r1cs_proof,
+                &proof.public_inputs,
+                &scheme,
+                &r1cs,
+            )?;
             println!("Proof is valid");
         }
     }

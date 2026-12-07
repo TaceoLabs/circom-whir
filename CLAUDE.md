@@ -34,14 +34,14 @@ cargo test --release --all-features <test_name>
 
 ### Repository structure
 - **`/`** — Crate root (Rust 2024 edition, MSRV 1.90)
-- **`provekit/`** — Submodule importing provekit repository
+- **ProveKit** — Git dependency pinned to a `worldfnd/provekit` `main` commit (with the matching `worldfnd/whir` rev); needs the nightly in `rust-toolchain.toml`
 
 ### Profiles
 - `ci-dev` — Used in CI for PRs: `opt-level=1`, no incremental compilation
 - `profiling` — Inherits from `bench` with debug symbols and thin LTO
 
 ### Tooling
-- **`cargo-deny`** (`deny.toml`) — Dependency auditing for licenses, advisories, and duplicate crates. Allowed licenses are MIT, Apache-2.0, BSD-2/3-Clause, ISC, MPL-2.0, and a few others. Git sources are only allowed from the `TaceoLabs` GitHub org.
+- **`cargo-deny`** (`deny.toml`) — Dependency auditing for licenses, advisories, and duplicate crates. Allowed licenses are MIT, Apache-2.0, BSD-2/3-Clause, ISC, MPL-2.0, and a few others. Git sources are only allowed from the `TaceoLabs` and `worldfnd` GitHub orgs.
 - **`release-plz`** (`release-plz.toml`) — Automated changelog generation and releases. Commit messages follow conventional commits (`feat:`, `fix:`, `refactor:`, `perf:`, etc.).
 - **CI** — GitHub Actions workflows run linting (`rust_lint.yml`) and tests (`rust_test.yml`) on push to `main` and all PRs. Tests use the `ci-dev` profile.
 

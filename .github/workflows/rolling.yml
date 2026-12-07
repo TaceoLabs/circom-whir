@@ -23,8 +23,6 @@ jobs:
         # if: hashFiles('Cargo.lock') != ''
         steps:
             - uses: actions/checkout@v6
-              with:
-                  submodules: true
             - name: Install beta
               if: hashFiles('Cargo.lock') != ''
               uses: dtolnay/rust-toolchain@beta

@@ -1,19 +1,14 @@
-//! Integration test: run the circom-whir CLI on artifacts when present.
-//! Run with `cargo test --release --test cli_integration` when artifacts exist
-//! (proof round-trip and verify use release binary to avoid debug-only proof fields).
+//! Integration test: run the circom-whir CLI on the Poseidon artifacts.
+//! Run with `cargo test --release --test cli_integration -- --ignored`.
 
 use std::path::Path;
 use std::process::Command;
 
 #[test]
-#[ignore] // proof format and whir debug assertions require --release; run with: cargo test --release --test cli_integration
+#[ignore] // .np round-trip fails in debug (the transcript pattern whir checks is not serialized)
 fn cli_prove_and_verify_with_artifacts() {
     let r1cs = Path::new("artifacts/poseidon.r1cs");
     let witness = Path::new("artifacts/poseidon.wtns");
-    if !r1cs.exists() || !witness.exists() {
-        eprintln!("Skipping: artifacts/poseidon.r1cs or artifacts/poseidon.wtns not found");
-        return;
-    }
 
     let out = std::env::temp_dir().join("circom_whir_proof.np");
 

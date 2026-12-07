@@ -10,15 +10,22 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-provekit-common = { path = "provekit/provekit/common" }
-provekit-prover = { path = "provekit/provekit/prover" }
-provekit-r1cs-compiler = { path = "provekit/provekit/r1cs-compiler" }
-provekit-verifier = { path = "provekit/provekit/verifier" }
-taceo-circom-types = { version = "0.2", features = ["r1cs", "witness", "bn254"] }
-ark-bn254 = "0.5"
-whir = { git = "https://github.com/WizardOfMenlo/whir/", rev = "9ee88851516287b47a33f305719f48bb35fde110", features = ["tracing"] }
-clap = { version = "4.4", features = ["derive"] }
-anyhow = "1.0"
+provekit-common = { git = "https://github.com/worldfnd/provekit.git", rev = "893f6d5866d52124e12c4a90a71c0f4d625f083b" }
+provekit-prover = { git = "https://github.com/worldfnd/provekit.git", rev = "893f6d5866d52124e12c4a90a71c0f4d625f083b" }
+provekit-verifier = { git = "https://github.com/worldfnd/provekit.git", rev = "893f6d5866d52124e12c4a90a71c0f4d625f083b" }
+provekit-backend-bn254 = { git = "https://github.com/worldfnd/provekit.git", rev = "893f6d5866d52124e12c4a90a71c0f4d625f083b" }
+# same rev as provekit
+whir = { git = "https://github.com/worldfnd/whir.git", rev = "d2b16529d0a4fad4f53d088281e9062898d35f5b", features = ["tracing", "rs_in_order"] }
+taceo-circom-types = { version = "0.3", default-features = false, features = ["r1cs", "witness", "bn254"] }
+ark-ec = "0.6"
+ark-ff = "0.6"
+ark-std = { version = "0.6", features = ["std"] }
+clap = { version = "4.5", features = ["derive"] }
+eyre = "0.6"
+
+[features]
+default = ["parallel"]
+parallel = ["provekit-common/parallel", "provekit-prover/parallel"]
 
 # This profile can be used for CI in pull requests.
 [profile.ci-dev]
