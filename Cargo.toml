@@ -17,11 +17,15 @@ provekit-backend-bn254 = { git = "https://github.com/worldfnd/provekit.git", rev
 # same rev as provekit
 whir = { git = "https://github.com/worldfnd/whir.git", rev = "d2b16529d0a4fad4f53d088281e9062898d35f5b", features = ["tracing", "rs_in_order"] }
 taceo-circom-types = { version = "0.3", default-features = false, features = ["r1cs", "witness", "bn254"] }
+ark-bn254 = "0.6"
 ark-ec = "0.6"
 ark-ff = "0.6"
 ark-std = { version = "0.6", features = ["std"] }
+circom-witness-rs = "0.5.1"
 clap = { version = "4.5", features = ["derive"] }
 eyre = "0.6"
+ruint = { version = "1.19", features = ["ark-ff-06"] }
+serde_json = "1"
 
 [features]
 default = ["parallel"]

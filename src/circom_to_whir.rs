@@ -65,8 +65,6 @@ pub fn circom_witness_to_provekit<F: PrimeField>(witness_path: impl AsRef<Path>)
 }
 
 /// Load Circom R1CS and witness from paths, convert to ProveKit types, and validate.
-///
-/// Returns (provekit_r1cs, witness_vec, num_public_inputs).
 #[expect(clippy::type_complexity)]
 pub fn load_and_convert<P: Pairing + CircomArkworksPairingBridge>(
     r1cs_path: impl AsRef<Path>,
@@ -75,6 +73,13 @@ pub fn load_and_convert<P: Pairing + CircomArkworksPairingBridge>(
     let r1cs = circom_r1cs_to_provekit::<P>(r1cs_path)?;
     let witness = circom_witness_to_provekit(witness_path)?;
 
+    validate_witness(&r1cs, &witness)?;
+
+    Ok((r1cs, witness))
+}
+
+/// Check that `witness` has the shape `r1cs` expects.
+pub fn validate_witness<F: PrimeField>(r1cs: &ProveKitR1CS<F>, witness: &[F]) -> Result<()> {
     ensure!(
         witness.len() == r1cs.num_witnesses(),
         "witness length {} does not match R1CS num_witnesses {}",
@@ -82,11 +87,10 @@ pub fn load_and_convert<P: Pairing + CircomArkworksPairingBridge>(
         r1cs.num_witnesses()
     );
     ensure!(
-        r1cs.num_public_inputs <= witness.len(),
+        r1cs.num_public_inputs < witness.len(),
         "num_public_inputs {} exceeds witness length {}",
         r1cs.num_public_inputs,
         witness.len()
     );
-
-    Ok((r1cs, witness))
+    Ok(())
 }

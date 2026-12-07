@@ -2,12 +2,14 @@
 //!
 //! Load Circom R1CS and witness files, convert to ProveKit types, and produce
 //! a WHIR proof via the ProveKit backend (single-commitment path, no Noir).
+//! The witness can also be computed from circuit inputs, see [`witness_extension`].
 
 pub mod circom_to_whir;
 pub mod prove;
 #[cfg(test)]
 mod tests;
 pub mod verify;
+pub mod witness_extension;
 
 use eyre::{Result, eyre};
 use provekit_common::{

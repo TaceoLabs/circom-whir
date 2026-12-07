@@ -45,3 +45,43 @@ fn verify_after_prove_with_artifacts() {
     crate::verify::verify_raw_r1cs::<Bn254Field>(&proof, &public_inputs, &scheme, &r1cs)
         .expect("verify");
 }
+
+#[test]
+fn witness_extension_matches_wtns() {
+    let witness = crate::witness_extension::generate_witness_from_files(
+        artifact("poseidon.graph"),
+        artifact("poseidon.json"),
+    )
+    .expect("witness extension");
+    let expected =
+        crate::circom_to_whir::circom_witness_to_provekit(artifact("poseidon.wtns")).unwrap();
+    assert_eq!(witness, expected);
+}
+
+#[test]
+fn witness_extension_rejects_bad_inputs() {
+    let graph = crate::witness_extension::load_graph(artifact("poseidon.graph")).unwrap();
+    for json in [
+        r#"{"in": ["0"]}"#,
+        r#"{"nope": ["0", "1"]}"#,
+        r#"{"in": [0, -1]}"#,
+    ] {
+        let res = crate::witness_extension::parse_inputs(json)
+            .and_then(|inputs| crate::witness_extension::generate_witness(&graph, &inputs));
+        assert!(res.is_err(), "{json} should be rejected");
+    }
+}
+
+#[test]
+fn verify_after_prove_from_inputs() {
+    provekit_backend_bn254::register();
+    let (r1cs, scheme, proof, public_inputs) = crate::prove::prove_circom_inputs::<Bn254Field>(
+        artifact("poseidon.r1cs"),
+        artifact("poseidon.graph"),
+        artifact("poseidon.json"),
+        HASH_CONFIG,
+    )
+    .expect("prove from inputs");
+    crate::verify::verify_raw_r1cs::<Bn254Field>(&proof, &public_inputs, &scheme, &r1cs)
+        .expect("verify");
+}

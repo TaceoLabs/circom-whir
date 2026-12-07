@@ -27,8 +27,21 @@ enum Command {
         r1cs: PathBuf,
 
         /// Path to the Circom witness file (e.g. .wtns)
-        #[arg(long, value_name = "FILE")]
-        witness: PathBuf,
+        #[arg(
+            long,
+            value_name = "FILE",
+            required_unless_present = "graph",
+            conflicts_with = "graph"
+        )]
+        witness: Option<PathBuf>,
+
+        /// Path to the circom-witness-rs graph; computes the witness from --inputs instead
+        #[arg(long, value_name = "FILE", requires = "inputs")]
+        graph: Option<PathBuf>,
+
+        /// Path to the Circom input JSON file
+        #[arg(long, value_name = "FILE", requires = "graph")]
+        inputs: Option<PathBuf>,
 
         /// Output path for the proof (.np or .json)
         #[arg(short, long, value_name = "FILE")]
@@ -54,14 +67,23 @@ fn main() -> Result<()> {
         Command::Prove {
             r1cs,
             witness,
+            graph,
+            inputs,
             output,
         } => {
-            let (_, _, whir_r1cs_proof, public_inputs) = circom_whir::prove::prove_circom_r1cs::<
-                Bn254Field,
-                Bn254,
-            >(
-                &r1cs, &witness, HASH_CONFIG
-            )?;
+            let (_, _, whir_r1cs_proof, public_inputs) = match (witness, graph, inputs) {
+                (Some(witness), ..) => circom_whir::prove::prove_circom_r1cs::<Bn254Field, Bn254>(
+                    &r1cs,
+                    &witness,
+                    HASH_CONFIG,
+                )?,
+                (None, Some(graph), Some(inputs)) => circom_whir::prove::prove_circom_inputs::<
+                    Bn254Field,
+                >(
+                    &r1cs, &graph, &inputs, HASH_CONFIG
+                )?,
+                _ => unreachable!("enforced by clap"),
+            };
             let proof = ProvekitProof::<Bn254Field> {
                 public_inputs,
                 whir_r1cs_proof,

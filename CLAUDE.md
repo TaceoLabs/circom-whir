@@ -35,6 +35,7 @@ cargo test --release --all-features <test_name>
 ### Repository structure
 - **`/`** — Crate root (Rust 2024 edition, MSRV 1.90)
 - **ProveKit** — Git dependency pinned to a `worldfnd/provekit` `main` commit (with the matching `worldfnd/whir` rev); needs the nightly in `rust-toolchain.toml`
+- **Witness extension** — `src/witness_extension.rs` computes the witness from inputs with `circom-witness-rs`; `*.graph` artifacts are built outside this repo with its GPL graph builder (see README)
 
 ### Profiles
 - `ci-dev` — Used in CI for PRs: `opt-level=1`, no incremental compilation

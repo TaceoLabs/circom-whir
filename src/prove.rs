@@ -1,5 +1,6 @@
 //! Raw R1CS proving orchestration using ProveKit's WhirR1CSProver (no Noir).
 
+use ark_bn254::{Bn254, Fr};
 use ark_ec::pairing::Pairing;
 use ark_std::rand::distributions::{Distribution, Standard};
 use eyre::{Result, eyre};
@@ -10,7 +11,7 @@ use provekit_common::{
 use provekit_prover::WhirR1CSProver;
 use std::path::Path;
 use taceo_circom_types::traits::CircomArkworksPairingBridge;
-use whir::transcript::ProverState;
+use whir::{algebra::embedding::Embedding, transcript::ProverState};
 
 /// Load Circom R1CS and witness from paths, convert, and produce a WHIR proof.
 ///
@@ -36,6 +37,30 @@ where
     let (r1cs, witness) = crate::circom_to_whir::load_and_convert::<P>(r1cs_path, witness_path)?;
     let scheme = crate::build_proof_schema::<U>(&r1cs, hash_config)?;
     let (proof, public_inputs) = prove_raw_r1cs::<U>(&scheme, r1cs.to_owned(), witness)?;
+    Ok((r1cs, scheme, proof, public_inputs))
+}
+
+/// Compute the witness from circuit inputs, then produce a WHIR proof (BN254 only).
+///
+/// `graph_path` is the circuit's witness graph and `inputs_path` a Circom input JSON file,
+/// see [`crate::witness_extension`].
+#[expect(clippy::type_complexity)]
+pub fn prove_circom_inputs<U>(
+    r1cs_path: impl AsRef<Path>,
+    graph_path: impl AsRef<Path>,
+    inputs_path: impl AsRef<Path>,
+    hash_config: HashConfig,
+) -> Result<(R1CS<Fr>, WhirR1CSScheme<U>, WhirR1CSProof, PublicInputs<Fr>)>
+where
+    U: FieldHash,
+    U::Embedding: Embedding<Source = Fr>,
+    Standard: Distribution<Ext<U>> + Distribution<Fr>,
+{
+    let r1cs = crate::circom_to_whir::circom_r1cs_to_provekit::<Bn254>(r1cs_path)?;
+    let witness = crate::witness_extension::generate_witness_from_files(graph_path, inputs_path)?;
+    crate::circom_to_whir::validate_witness(&r1cs, &witness)?;
+    let scheme = crate::build_proof_schema::<U>(&r1cs, hash_config)?;
+    let (proof, public_inputs) = prove_raw_r1cs::<U>(&scheme, r1cs.clone(), witness)?;
     Ok((r1cs, scheme, proof, public_inputs))
 }
 
