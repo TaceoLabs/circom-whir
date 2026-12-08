@@ -11,6 +11,10 @@ witness.wtns ──────────────────────�
 circuit.r1cs ──────────────────────────────────────┴─────────────┘
 ```
 
+## Disclaimer
+
+This repository is experimental. The code has not been audited, and it builds on unreleased, pinned commits of its proving backend. No guarantees are made about its security, correctness or stability; it is provided as is, without warranty of any kind. Do not use it in production.
+
 ## Requirements
 
 - The nightly toolchain from `rust-toolchain.toml` (installed automatically by `rustup`). ProveKit is a git dependency pinned to a `main` commit and needs it.
