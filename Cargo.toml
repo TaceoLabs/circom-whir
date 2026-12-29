@@ -16,7 +16,7 @@ provekit-verifier = { git = "https://github.com/worldfnd/provekit.git", rev = "8
 provekit-backend-bn254 = { git = "https://github.com/worldfnd/provekit.git", rev = "893f6d5866d52124e12c4a90a71c0f4d625f083b" }
 # same rev as provekit
 whir = { git = "https://github.com/worldfnd/whir.git", rev = "d2b16529d0a4fad4f53d088281e9062898d35f5b", features = ["tracing", "rs_in_order"] }
-taceo-circom-types = { version = "0.3", default-features = false, features = ["r1cs", "witness", "bn254"] }
+taceo-circom-types = { version = "0.4", default-features = false, features = ["r1cs", "witness", "bn254"] }
 ark-bn254 = "0.6"
 ark-ec = "0.6"
 ark-ff = "0.6"
